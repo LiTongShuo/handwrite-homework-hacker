@@ -5,7 +5,7 @@
 - CPython **3.12**，64 位；不捆绑 Python 解释器或复制旧虚拟环境。
 - `requirements.txt` 固定七个包及版本；`wheelhouse/` 包含 Windows x64 / CPython 3.12 离线轮子。
 - PNG 模板、核心 MIT 源代码与许可说明内置。上游版本为 `634cf07987a9c84c59f808e03f879c9d93485374`，来源 [MarkdownToHandwrite](https://github.com/lyc07/MarkdownToHandwrite)。
-- 不需要 handright、PyMuPDF、onnxruntime、ReportLab 以外的 PDF 工具或系统 TeX。ReportLab 因上游模块顶层导入仍需安装；本技能只交付 PNG。
+- ReportLab 随固定依赖安装，供上游渲染器和 `--pdf` 的 A4 导出使用。
 - 标准图的字体按 Windows Times/Cambria、macOS/Linux 常见衬线字体探测；还内置允许再分发的 DejaVu Serif 作为兜底，许可在 `assets/fonts/LICENSE_DEJAVU`。可通过绘图脚本 `--font` 指定本机字体。
 
 ## 字体与笔迹资产

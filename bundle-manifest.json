@@ -21,8 +21,8 @@
     },
     {
       "path": "SKILL.md",
-      "bytes": 4926,
-      "sha256": "114bd66889ce51bae9631dcedd39048e0f443ee2985e4be84bb49bb89d68169d"
+      "bytes": 5350,
+      "sha256": "7041a978c220c3501fb4d237fc48ad494cf9d53a29a07cc8370c6a1a3e8a6552"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -86,8 +86,8 @@
     },
     {
       "path": "references/runtime.md",
-      "bytes": 5133,
-      "sha256": "99e4affc7007eb06fe95b397ae32139b014953995ab328215ce0874aa84e7479"
+      "bytes": 5050,
+      "sha256": "4409443efeb6d4609e61d73a5533983432d9caccc1a55088642c548f227dedd4"
     },
     {
       "path": "requirements.txt",
@@ -121,8 +121,8 @@
     },
     {
       "path": "scripts/render_notes.py",
-      "bytes": 24858,
-      "sha256": "e881b21ae99b2f288bcd9d80cc8999d367717cc5c5494ef05ac5909a3ac31c27"
+      "bytes": 26103,
+      "sha256": "ffd22c73bccfc0e1a65e239ff5a7b49ec4d6439d40a25a03b64a61db4a1b2150"
     },
     {
       "path": "scripts/restore_assets.py",

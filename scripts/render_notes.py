@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 VENDOR_ROOT = SKILL_ROOT / "vendor" / "MarkdownToHandwrite"
@@ -22,6 +23,9 @@ if (VENDOR_ROOT / "src").is_dir():
     sys.path.insert(0, str(VENDOR_ROOT / "src"))
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 from markdown_to_handwrite.config import load_config, mm_to_px, pt_to_px
 from markdown_to_handwrite.markdown_parser import (
     CodeBlock, FormulaBlock, HeadingBlock, ImageBlock, InlinePart, ListBlock,
@@ -475,19 +479,31 @@ def make_config(args):
     return config
 
 
+def add_print_page(pdf, image):
+    """Crop the white sheet from the 3092 x 2158 reference template at any DPI."""
+    sx, sy = image.width / 3092, image.height / 2158
+    bounds = (round(854 * sx), round(218 * sy), round(2239 * sx), round(2055 * sy))
+    with image.crop(bounds) as paper:
+        pdf.drawImage(ImageReader(paper), 0, 0, *A4, preserveAspectRatio=True, anchor="c")
+    pdf.showPage()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--pdf", action="store_true", help="Also export the white sheets to 作业.pdf (A4).")
     parser.add_argument("--dpi", type=int, default=720)
     parser.add_argument("--columns", type=int, choices=(1, 2), default=2)
     parser.add_argument("--split-heading")
-    parser.add_argument("--font-size", type=float, default=6.6)
+    parser.add_argument("--font-size", type=float, help="Body size in points (PNG: 6.6, PDF mode: 10.4).")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--font-mode", choices=("mixed", "old"), default="mixed")
     parser.add_argument("--new-font", type=Path)
     parser.add_argument("--seed", type=int)
     args = parser.parse_args(argv)
+    if args.font_size is None:
+        args.font_size = 10.4 if args.pdf else 6.6
     if not 96 <= args.dpi <= 1200:
         parser.error("--dpi must be between 96 and 1200")
     if not 4 <= args.font_size <= 18:
@@ -514,6 +530,7 @@ def main(argv=None):
         plan.pop()
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
+    pdf = Canvas(None, pagesize=A4, pageCompression=1) if args.pdf else None
     result = {"source": input_path.name, "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
               "dpi": args.dpi, "columns_per_page": args.columns, "ink": "#306BCC", "plot_ink": "#000000",
               "formula_align": "left", "formula_indent_em": 2, "formula_indent_px": renderer._formula_indent(),
@@ -536,11 +553,20 @@ def main(argv=None):
         preview_name = f"notes-{page_index:02}-preview.png"
         rendered = renderer.page.convert("RGB")
         rendered.save(output / filename, optimize=True, dpi=(args.dpi, args.dpi))
+        if pdf is not None:
+            add_print_page(pdf, rendered)
         rendered.thumbnail((3092, 2158), Image.Resampling.LANCZOS)
         rendered.save(output / preview_name, optimize=True)
         result["images"].append({"file": filename, "preview": preview_name,
                                   "width": renderer.page_w, "height": renderer.page_h, "columns": geometry})
         print(f"Saved {filename} ({renderer.page_w}x{renderer.page_h})", flush=True)
+    if pdf is not None:
+        pdf.setTitle("作业")
+        with TemporaryDirectory(dir=output) as temp_dir:
+            draft = Path(temp_dir) / "作业.pdf"
+            draft.write_bytes(pdf.getpdfdata())
+            draft.replace(output / draft.name)
+        result["pdf"] = "作业.pdf"
     result["font_mixing"] = (renderer.engine.diagnostics() if isinstance(renderer.engine, MixedFontEngine)
                              else {"mode": "old"})
     (output / "manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
