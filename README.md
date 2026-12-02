@@ -38,6 +38,37 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1 -Wor
 
 使用 `--seed 20261106` 固定随机选择；需要单独使用旧字体时加 `--font-mode old`；可用 `--new-font <字体路径>` 指定另一份新字体。
 
+## 每行倾斜与单字漂移
+
+新增 `scripts/render_project.py` 入口，默认启用每行独立的轻微随机倾斜与单字上下漂移。复用仓库字体、模板及排版逻辑，不需要另外安装技能。原有 `scripts/render_notes.py` 入口保持兼容。
+
+```powershell
+& .\.work\.notability-venv\Scripts\python.exe .\scripts\render_project.py --input .\examples\basic.md --output-dir .\.work\output --line-tilt-deg 0.55 --char-drift-em 0.035 --math-drift-em 0.022 --seed 20261030
+```
+
+Windows 也可使用新增的快捷入口（环境仍通过 `bootstrap.ps1 -WorkDir .work` 准备）：
+
+```powershell
+.\render.ps1 -InputFile .\examples\basic.md -OutputDir .\.work\output -LineTiltDeg 0.55 -CharDriftEm 0.035 -MathDriftEm 0.022 -Seed 20261030
+```
+
+| Python 参数 | PowerShell 参数 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `--line-tilt-deg` | `-LineTiltDeg` | `0.55` | 每行旋转角度的正负上限（度），范围 0–5 |
+| `--char-drift-em` | `-CharDriftEm` | `0.035` | 正文字形上下漂移的标准差，相对字号比例，范围 0–0.2 |
+| `--math-drift-em` | `-MathDriftEm` | `0.022` | 数学字形上下漂移的标准差，相对字号比例，范围 0–0.2 |
+| `--seed` | `-Seed` | `20261030` | 随机种子；相同输入、参数、字体与环境可复现效果 |
+
+对应幅度设为 `0` 可关闭该效果。漂移限制在正负三倍标准差内，并按字号与 DPI 换算。标题、正文及展示公式会倾斜，公式仍保留上下标和分式结构，本地图形不旋转；旋转后的尺寸先参与换行、分页，再落图。设置与种子记录在 `manifest.json` 的 `handwriting_effects` 字段。
+
+可用 `-FontSize 8.6`、`-Columns 1` 调整字号和栏数，或以 `-Dpi 144` 试排；默认仍为双栏、720 DPI。
+
+验证随机性、复现、关闭效果，以及长行和公式边界：
+
+```powershell
+& .\.work\.notability-venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
 ## 在 Codex 中使用
 
 将整个仓库放入 Codex 的 `handwrite-homework-hacker` 技能目录，保留 [SKILL.md](SKILL.md)、脚本、模板与依赖文件。Windows 用户级安装示例：
